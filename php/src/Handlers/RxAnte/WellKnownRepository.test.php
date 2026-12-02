@@ -75,6 +75,8 @@ describe('WellKnownRepository', function (): void {
                 ->with($config->wellKnownUrl, [
                     RequestOptions::HEADERS => ['Accept' => 'application/json'],
                     RequestOptions::HTTP_ERRORS => false,
+                    RequestOptions::CONNECT_TIMEOUT => 5,
+                    RequestOptions::TIMEOUT => 30,
                 ])
                 ->andReturn($response);
 
@@ -136,6 +138,8 @@ describe('WellKnownRepository', function (): void {
                 ->with($config->wellKnownUrl, [
                     RequestOptions::HEADERS => ['Accept' => 'application/json'],
                     RequestOptions::HTTP_ERRORS => false,
+                    RequestOptions::CONNECT_TIMEOUT => 5,
+                    RequestOptions::TIMEOUT => 30,
                 ])
                 ->andReturn($response);
 
@@ -202,6 +206,8 @@ describe('WellKnownRepository', function (): void {
                     ->with($config->wellKnownUrl, [
                         RequestOptions::HEADERS => ['Accept' => 'application/json'],
                         RequestOptions::HTTP_ERRORS => false,
+                        RequestOptions::CONNECT_TIMEOUT => 5,
+                        RequestOptions::TIMEOUT => 30,
                     ])
                     ->andReturn($response);
 
@@ -374,6 +380,8 @@ describe('WellKnownRepository', function (): void {
                 ->with($config->wellKnownUrl, [
                     RequestOptions::HEADERS => ['Accept' => 'application/json'],
                     RequestOptions::HTTP_ERRORS => false,
+                    RequestOptions::CONNECT_TIMEOUT => 5,
+                    RequestOptions::TIMEOUT => 30,
                 ])
                 ->andReturn($response);
 
