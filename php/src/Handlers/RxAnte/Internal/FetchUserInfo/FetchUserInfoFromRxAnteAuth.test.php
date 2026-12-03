@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Psr7\Request;
 use Lcobucci\JWT\UnencryptedToken;
 use Psr\Container\ContainerInterface;
 use RxAnte\OAuth\Handlers\RxAnte\Internal\FetchUserInfo\CacheResponse\CacheResponse;
@@ -500,6 +502,165 @@ describe('FetchUserInfoFromRxAnteAuth', function (): void {
             $result = $sut->fetch(jwt: $jwtToken);
 
             expect($result->isValid)->toBeTrue();
+        },
+    );
+
+    it(
+        'releases the lock and rethrows when getting the response throws',
+        function (): void {
+            // Arrange
+            $jwtToken = Mockery::mock(UnencryptedToken::class);
+            $jwtToken->allows('toString')->andReturn('mock-token');
+
+            $exception = new ConnectException(
+                'timed out',
+                new Request('GET', 'https://userinfo'),
+            );
+
+            $getResponse = Mockery::mock(GetRxAnteResponse::class);
+            $getResponse->expects('get')
+                ->with($jwtToken)
+                ->andThrow($exception);
+
+            $getResponseFactory = Mockery::mock(
+                GetRxAnteResponseFactory::class,
+            );
+            $getResponseFactory->expects('create')
+                ->with($jwtToken)
+                ->andReturn($getResponse);
+
+            $fetchLock = Mockery::mock(UserInfoFetchLock::class);
+            $fetchLock->expects('release')->once();
+
+            $di = Mockery::mock(ContainerInterface::class);
+            $di->expects('has')
+                ->with(UserInfoFetchLock::class)
+                ->andReturn(true);
+            $di->expects('get')
+                ->with(UserInfoFetchLock::class)
+                ->andReturn($fetchLock);
+
+            $sut = new FetchUserInfoFromRxAnteAuth(
+                di: $di,
+                cacheResponseFactory: Mockery::mock(
+                    CacheResponseFactory::class,
+                ),
+                getResponseFactory: $getResponseFactory,
+            );
+
+            // Act
+            $fetch = fn () => $sut->fetch(jwt: $jwtToken);
+
+            // Assert
+            expect($fetch)->toThrow($exception);
+        },
+    );
+
+    it(
+        'releases the lock and rethrows when caching the response throws',
+        function (): void {
+            // Arrange
+            $jwtToken = Mockery::mock(UnencryptedToken::class);
+            $jwtToken->allows('toString')->andReturn('mock-token');
+
+            $responseWrapper = new RxAnteResponseWrapper(
+                response: new RxAnteResponse(
+                    statusCode: 200,
+                    body: '{}',
+                ),
+            );
+
+            $exception = new RuntimeException('cache write failed');
+
+            $cacheResponse = Mockery::mock(CacheResponse::class);
+            $cacheResponse->expects('cache')
+                ->with($jwtToken, $responseWrapper->response)
+                ->andThrow($exception);
+
+            $cacheResponseFactory = Mockery::mock(
+                CacheResponseFactory::class,
+            );
+            $cacheResponseFactory->expects('create')
+                ->with($responseWrapper)
+                ->andReturn($cacheResponse);
+
+            $getResponse = Mockery::mock(GetRxAnteResponse::class);
+            $getResponse->expects('get')
+                ->with($jwtToken)
+                ->andReturn($responseWrapper);
+
+            $getResponseFactory = Mockery::mock(
+                GetRxAnteResponseFactory::class,
+            );
+            $getResponseFactory->expects('create')
+                ->with($jwtToken)
+                ->andReturn($getResponse);
+
+            $fetchLock = Mockery::mock(UserInfoFetchLock::class);
+            $fetchLock->expects('release')->once();
+
+            $di = Mockery::mock(ContainerInterface::class);
+            $di->expects('has')
+                ->with(UserInfoFetchLock::class)
+                ->andReturn(true);
+            $di->expects('get')
+                ->with(UserInfoFetchLock::class)
+                ->andReturn($fetchLock);
+
+            $sut = new FetchUserInfoFromRxAnteAuth(
+                di: $di,
+                cacheResponseFactory: $cacheResponseFactory,
+                getResponseFactory: $getResponseFactory,
+            );
+
+            // Act
+            $fetch = fn () => $sut->fetch(jwt: $jwtToken);
+
+            // Assert
+            expect($fetch)->toThrow($exception);
+        },
+    );
+
+    it(
+        'does NOT release the lock when acquiring the lock fails',
+        function (): void {
+            // Arrange
+            $jwtToken = Mockery::mock(UnencryptedToken::class);
+            $jwtToken->allows('toString')->andReturn('mock-token');
+
+            $exception = new RuntimeException('Could not acquire lock');
+
+            $getResponseFactory = Mockery::mock(
+                GetRxAnteResponseFactory::class,
+            );
+            $getResponseFactory->expects('create')
+                ->with($jwtToken)
+                ->andThrow($exception);
+
+            $fetchLock = Mockery::mock(UserInfoFetchLock::class);
+            $fetchLock->expects('release')->never();
+
+            $di = Mockery::mock(ContainerInterface::class);
+            $di->expects('has')
+                ->with(UserInfoFetchLock::class)
+                ->andReturn(true);
+            $di->expects('get')
+                ->with(UserInfoFetchLock::class)
+                ->andReturn($fetchLock);
+
+            $sut = new FetchUserInfoFromRxAnteAuth(
+                di: $di,
+                cacheResponseFactory: Mockery::mock(
+                    CacheResponseFactory::class,
+                ),
+                getResponseFactory: $getResponseFactory,
+            );
+
+            // Act
+            $fetch = fn () => $sut->fetch(jwt: $jwtToken);
+
+            // Assert
+            expect($fetch)->toThrow($exception);
         },
     );
 });

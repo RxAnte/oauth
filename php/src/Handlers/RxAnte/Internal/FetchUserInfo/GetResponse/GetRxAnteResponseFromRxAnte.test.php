@@ -44,6 +44,8 @@ describe('GetRxAnteResponseFromRxAnte', function (): void {
                             'Authorization' => 'Bearer mock-jwt-string',
                         ],
                         RequestOptions::HTTP_ERRORS => false,
+                        RequestOptions::CONNECT_TIMEOUT => 5,
+                        RequestOptions::TIMEOUT => 20,
                     ],
                 )
                 ->andReturn($response);

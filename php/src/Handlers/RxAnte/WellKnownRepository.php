@@ -19,6 +19,10 @@ use function md5;
 
 readonly class WellKnownRepository
 {
+    private const CONNECT_TIMEOUT_SECONDS = 5;
+
+    private const TIMEOUT_SECONDS = 20;
+
     public function __construct(
         private RxAnteConfig $config,
         private ClientFactory $clientFactory,
@@ -45,6 +49,8 @@ readonly class WellKnownRepository
         $response = $this->clientFactory->create()->get($url, [
             RequestOptions::HEADERS => ['Accept' => 'application/json'],
             RequestOptions::HTTP_ERRORS => false,
+            RequestOptions::CONNECT_TIMEOUT => self::CONNECT_TIMEOUT_SECONDS,
+            RequestOptions::TIMEOUT => self::TIMEOUT_SECONDS,
         ]);
 
         $statusCode = $response->getStatusCode();

@@ -36,15 +36,19 @@ readonly class FetchUserInfoFromRxAnteAuth implements FetchUserInfo
     /** @throws RateLimit */
     public function fetch(JwtToken $jwt): OauthUserInfo
     {
-        $responseWrapper = $this->getResponseFactory
-            ->create($jwt)
-            ->get($jwt);
+        // Creating the response getter acquires the lock. If that throws, the
+        // lock belongs to another request, so it must not be released here.
+        $getResponse = $this->getResponseFactory->create($jwt);
 
-        $this->cacheResponseFactory->create($responseWrapper)
-            ->cache($jwt, $responseWrapper->response);
+        try {
+            $responseWrapper = $getResponse->get($jwt);
 
-        // Always make sure the lock is released here in case it got set
-        $this->fetchLock->release(CacheKey::get($jwt));
+            $this->cacheResponseFactory->create($responseWrapper)
+                ->cache($jwt, $responseWrapper->response);
+        } finally {
+            // Always make sure the lock is released here in case it got set
+            $this->fetchLock->release(CacheKey::get($jwt));
+        }
 
         if ($responseWrapper->response->statusCode === 429) {
             throw new RateLimit();
