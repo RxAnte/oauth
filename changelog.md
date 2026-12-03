@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## 2.7.1 — 2026-12-02
 ### Fixed
-- PHP: The userinfo and well-known requests in the RxAnte handler now time out, after 5 seconds to connect and 30 seconds in total. Previously a hung auth server could hold the userinfo fetch lock past its expiry.
+- PHP: The userinfo and well-known requests in the RxAnte handler now time out, after 5 seconds to connect and 20 seconds in total. Previously a hung auth server could hold the userinfo fetch lock past its expiry.
 - PHP: The userinfo fetch lock is now released when the fetch or the cache write throws, instead of staying held for its full 60 seconds.
 
 ## 2.7.0 — 2026-11-10

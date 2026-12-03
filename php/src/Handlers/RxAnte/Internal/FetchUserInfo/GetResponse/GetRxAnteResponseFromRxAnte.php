@@ -12,13 +12,15 @@ use RxAnte\OAuth\Handlers\RxAnte\WellKnownRepository;
 readonly class GetRxAnteResponseFromRxAnte implements GetRxAnteResponse
 {
     /**
-     * Connect plus total timeouts must stay well under
-     * RedisUserInfoFetchLock's 60 second expiry. Otherwise a second request
-     * can take the lock while this one is still waiting on the auth server.
+     * On a cold well-known cache the lock holder makes two sequential
+     * requests (well-known, then userinfo), each bounded by TIMEOUT_SECONDS.
+     * Their sum must stay well under RedisUserInfoFetchLock's 60 second
+     * expiry. Otherwise a second request can take the lock while this one is
+     * still waiting on the auth server.
      */
     private const CONNECT_TIMEOUT_SECONDS = 5;
 
-    private const TIMEOUT_SECONDS = 30;
+    private const TIMEOUT_SECONDS = 20;
 
     public function __construct(
         private ClientFactory $clientFactory,

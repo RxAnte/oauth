@@ -21,7 +21,7 @@ readonly class WellKnownRepository
 {
     private const CONNECT_TIMEOUT_SECONDS = 5;
 
-    private const TIMEOUT_SECONDS = 30;
+    private const TIMEOUT_SECONDS = 20;
 
     public function __construct(
         private RxAnteConfig $config,
